@@ -159,6 +159,8 @@ class _ShowcasePageState extends State<ShowcasePage>
 
               Positioned(top: 12, left: 700, child: _perfPanel()),
 
+              Positioned(top: 390, left: 560, child: _nodeGraphPanel()),
+
               Positioned(bottom: 12, left: 12, right: 12, child: _bottomBar()),
             ],
           ),
@@ -688,6 +690,21 @@ class _ShowcasePageState extends State<ShowcasePage>
     ),
   );
 
+  Widget _nodeGraphPanel() => EguiWindow(
+    title: 'Node Graph',
+    collapsible: true,
+    draggable: true,
+    resizable: true,
+    initialWidth: 360,
+    initialHeight: 240,
+    minWidth: 260,
+    minHeight: 160,
+    maxWidth: 560,
+    maxHeight: 420,
+    contentPadding: EdgeInsets.zero,
+    child: const _NodeGraphMock(),
+  );
+
   Widget _bottomBar() {
     final p = _palette;
     return SingleChildScrollView(
@@ -789,6 +806,154 @@ class _ShowcasePageState extends State<ShowcasePage>
         ],
       ),
     );
+  }
+}
+
+class _NodeGraphMock extends StatelessWidget {
+  const _NodeGraphMock();
+
+  @override
+  Widget build(BuildContext context) {
+    final p = EguiScope.of(context);
+    return ColoredBox(
+      color: Color.lerp(p.panelBg.withAlpha(0xFF), Colors.black, 0.28)!,
+      child: Stack(
+        children: [
+          Positioned.fill(child: CustomPaint(painter: _NodeGraphPainter(p))),
+          const Positioned(
+            left: 24,
+            top: 28,
+            child: _GraphNodeCard(
+              title: 'Texture',
+              rows: ['albedo.png', 'normal.png'],
+            ),
+          ),
+          const Positioned(
+            left: 188,
+            top: 86,
+            child: _GraphNodeCard(
+              title: 'Blend',
+              rows: ['multiply', 'roughness 0.40'],
+            ),
+          ),
+          const Positioned(
+            left: 360,
+            top: 48,
+            child: _GraphNodeCard(
+              title: 'Output',
+              rows: ['base color', 'material'],
+            ),
+          ),
+          Positioned(
+            left: 8,
+            bottom: 8,
+            child: EguiStatusText('drag title bar, resize bottom-right'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _GraphNodeCard extends StatelessWidget {
+  const _GraphNodeCard({required this.title, required this.rows});
+
+  final String title;
+  final List<String> rows;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = EguiScope.of(context);
+    return Container(
+      width: 128,
+      decoration: BoxDecoration(
+        color: p.widgetBg,
+        border: Border.all(color: p.border),
+        borderRadius: BorderRadius.circular(3),
+        boxShadow: p.shadows
+            ? const [
+                BoxShadow(
+                  color: Color(0x88000000),
+                  blurRadius: 14,
+                  offset: Offset(0, 8),
+                ),
+              ]
+            : null,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          DecoratedBox(
+            decoration: BoxDecoration(color: p.widgetHov),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+              child: Text(
+                title,
+                style: p.textSt.copyWith(color: p.heading),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 6),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final row in rows)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 3),
+                    child: Text(
+                      row,
+                      style: p.subSt,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _NodeGraphPainter extends CustomPainter {
+  const _NodeGraphPainter(this.palette);
+
+  final EguiPalette palette;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final gridPaint = Paint()
+      ..color = palette.separator.withAlpha(0x70)
+      ..strokeWidth = 1;
+    const step = 24.0;
+    for (var x = 0.0; x <= size.width; x += step) {
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), gridPaint);
+    }
+    for (var y = 0.0; y <= size.height; y += step) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
+    }
+
+    final edgePaint = Paint()
+      ..color = palette.sliderFill
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2;
+    _drawEdge(canvas, edgePaint, const Offset(152, 78), const Offset(188, 116));
+    _drawEdge(canvas, edgePaint, const Offset(316, 136), const Offset(360, 80));
+  }
+
+  void _drawEdge(Canvas canvas, Paint paint, Offset from, Offset to) {
+    final path = Path()
+      ..moveTo(from.dx, from.dy)
+      ..cubicTo(from.dx + 48, from.dy, to.dx - 48, to.dy, to.dx, to.dy);
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(_NodeGraphPainter oldDelegate) {
+    return oldDelegate.palette != palette;
   }
 }
 

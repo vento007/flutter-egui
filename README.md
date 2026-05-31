@@ -85,7 +85,7 @@ Add to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  egui: ^0.1.1
+  egui: ^0.1.2
 ```
 
 Wrap your UI in `EguiScope` to provide the active theme to all descendant widgets:
@@ -167,6 +167,35 @@ EguiColumn(
 ```
 
 When a pane collapses, the panes below slide up automatically.
+
+### Floating canvas window
+
+`EguiWindow` can host any Flutter widget. For canvas-style content such as `InfinityCanvas`, make the window resizable and give it explicit bounds:
+
+```dart
+EguiWindow(
+  title: 'Node Graph',
+  draggable: true,
+  resizable: true,
+  initialWidth: 900,
+  initialHeight: 560,
+  minWidth: 420,
+  minHeight: 280,
+  maxWidth: 1200,
+  maxHeight: 800,
+  contentPadding: EdgeInsets.zero,
+  child: InfinityCanvas(
+    controller: controller,
+    enableCulling: true,
+    layers: [
+      CanvasLayer.positionedItems(
+        id: 'nodes',
+        items: nodes,
+      ),
+    ],
+  ),
+)
+```
 
 ### Docked editor layout
 

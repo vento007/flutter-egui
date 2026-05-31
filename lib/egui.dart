@@ -79,7 +79,7 @@
 /// | [EguiPane] | Collapsible titled panel for use in [EguiColumn] |
 /// | [EguiColumn] | Vertically stacked, optionally draggable pane group |
 /// | [EguiPanel] | Bare floating panel — background, border, shadow only |
-/// | [EguiWindow] | Floating window with title bar, collapsible and draggable |
+/// | [EguiWindow] | Floating window with title bar, collapsible, draggable, and resizable |
 /// | [EguiDockLayout] | Full-screen docking layout with top/bottom/left/right panels |
 /// | [EguiTopPanel] | Configuration for a top-docked bar in [EguiDockLayout] |
 /// | [EguiBottomPanel] | Configuration for a bottom-docked bar in [EguiDockLayout] |
@@ -4053,6 +4053,7 @@ class EguiPanel extends StatelessWidget {
 /// - Set [draggable] to let the user drag the window by its title bar.
 ///   Works best when placed inside a [Stack] — the window translates itself
 ///   relative to wherever it was initially laid out.
+/// - Set [resizable] to give the content a bounded, user-resizable area.
 /// - Content is scrollable when [maxHeight] is finite.
 /// - For a bare panel without a title bar use [EguiPanel].
 ///
@@ -4072,6 +4073,12 @@ class EguiPanel extends StatelessWidget {
 ///   ),
 /// )
 /// ```
+const double _kWindowDefaultResizableHeight = 240;
+const double _kWindowResizeHandleSize = 14;
+const ValueKey<String> _kWindowResizeHandleKey = ValueKey<String>(
+  'egui-window-resize-handle',
+);
+
 class EguiWindow extends StatefulWidget {
   const EguiWindow({
     super.key,
@@ -4079,16 +4086,42 @@ class EguiWindow extends StatefulWidget {
     required this.child,
     this.maxWidth = 300,
     this.maxHeight = double.infinity,
+    this.initialWidth,
+    this.initialHeight,
+    this.minWidth = 120,
+    this.minHeight = 80,
     this.contentPadding = const EdgeInsets.all(8),
     this.collapsible = false,
     this.initiallyCollapsed = false,
     this.draggable = false,
+    this.resizable = false,
   });
 
   final String title;
   final Widget child;
+
+  /// Maximum frame width. In resizable mode this is also the resize upper bound.
   final double maxWidth;
+
+  /// Maximum frame height. In resizable mode this is also the resize upper bound.
   final double maxHeight;
+
+  /// Starting frame width when [resizable] is true.
+  ///
+  /// Defaults to [maxWidth] when finite, otherwise `300`.
+  final double? initialWidth;
+
+  /// Starting frame height when [resizable] is true.
+  ///
+  /// Defaults to [maxHeight] when finite, otherwise `240`.
+  final double? initialHeight;
+
+  /// Minimum frame width when [resizable] is true.
+  final double minWidth;
+
+  /// Minimum frame height when [resizable] is true.
+  final double minHeight;
+
   final EdgeInsets contentPadding;
 
   /// Allow folding/unfolding the body by clicking the title bar.
@@ -4102,6 +4135,12 @@ class EguiWindow extends StatefulWidget {
   /// freely across the entire screen without being clipped by any parent.
   final bool draggable;
 
+  /// Allow resizing the window from its bottom-right corner.
+  ///
+  /// This is useful for bounded custom views like canvases, node editors,
+  /// timelines, and embedded inspectors.
+  final bool resizable;
+
   @override
   State<EguiWindow> createState() => _EguiWindowState();
 }
@@ -4109,6 +4148,9 @@ class EguiWindow extends StatefulWidget {
 class _EguiWindowState extends State<EguiWindow> {
   late bool _collapsed;
   bool _dragging = false;
+  bool _resizing = false;
+  late double _windowWidth;
+  late double _windowHeight;
   final ScrollController _scrollController = ScrollController();
 
   OverlayEntry? _entry;
@@ -4119,6 +4161,8 @@ class _EguiWindowState extends State<EguiWindow> {
   void initState() {
     super.initState();
     _collapsed = widget.initiallyCollapsed;
+    _windowWidth = _initialWindowWidth();
+    _windowHeight = _initialWindowHeight();
     if (widget.draggable) {
       _scheduleOverlayInsert();
     }
@@ -4140,6 +4184,14 @@ class _EguiWindowState extends State<EguiWindow> {
   @override
   void didUpdateWidget(EguiWindow old) {
     super.didUpdateWidget(old);
+    if (widget.resizable && !old.resizable) {
+      _windowWidth = _initialWindowWidth();
+      _windowHeight = _initialWindowHeight();
+    }
+    if (widget.resizable) {
+      _windowWidth = _clampWindowWidth(_windowWidth);
+      _windowHeight = _clampWindowHeight(_windowHeight);
+    }
     if (widget.draggable != old.draggable) {
       if (widget.draggable) {
         _scheduleOverlayInsert();
@@ -4191,6 +4243,10 @@ class _EguiWindowState extends State<EguiWindow> {
   void _onTap() {
     if (!widget.collapsible) return;
     _collapsed = !_collapsed;
+    _markFrameNeedsBuild();
+  }
+
+  void _markFrameNeedsBuild() {
     if (_entry != null) {
       _entry!.markNeedsBuild();
     } else {
@@ -4200,27 +4256,75 @@ class _EguiWindowState extends State<EguiWindow> {
 
   void _onDragStart(DragStartDetails _) {
     _dragging = true;
-    _entry?.markNeedsBuild();
+    _markFrameNeedsBuild();
   }
 
   void _onDragUpdate(DragUpdateDetails d) {
     _pos += d.delta;
     _dragging = true;
-    _entry?.markNeedsBuild();
+    _markFrameNeedsBuild();
   }
 
   void _onDragEnd(DragEndDetails _) {
     _dragging = false;
-    _entry?.markNeedsBuild();
+    _markFrameNeedsBuild();
+  }
+
+  double _initialWindowWidth() {
+    final fallback = widget.maxWidth.isFinite ? widget.maxWidth : 300.0;
+    return _clampWindowWidth(widget.initialWidth ?? fallback);
+  }
+
+  double _initialWindowHeight() {
+    final fallback = widget.maxHeight.isFinite
+        ? widget.maxHeight
+        : _kWindowDefaultResizableHeight;
+    return _clampWindowHeight(widget.initialHeight ?? fallback);
+  }
+
+  double _clampWindowWidth(double width) {
+    final minW = math.min(widget.minWidth, widget.maxWidth);
+    return width.clamp(minW, widget.maxWidth).toDouble();
+  }
+
+  double _clampWindowHeight(double height, [double? effectiveMaxHeight]) {
+    final maxH = effectiveMaxHeight ?? widget.maxHeight;
+    final minH = maxH.isFinite
+        ? math.min(widget.minHeight, maxH)
+        : widget.minHeight;
+    return height.clamp(minH, maxH).toDouble();
+  }
+
+  double _effectiveMaxHeight(BuildContext ctx) {
+    final screenH = MediaQuery.of(ctx).size.height;
+    final screenMax = math.max(0.0, screenH - 32);
+    return widget.maxHeight.isFinite
+        ? math.min(widget.maxHeight, screenMax)
+        : screenMax;
+  }
+
+  void _onResizeStart(DragStartDetails _) {
+    _resizing = true;
+    _markFrameNeedsBuild();
+  }
+
+  void _onResizeUpdate(DragUpdateDetails d) {
+    _windowWidth = _clampWindowWidth(_windowWidth + d.delta.dx);
+    final effectiveMaxH = _entry != null ? _effectiveMaxHeight(context) : null;
+    _windowHeight = _clampWindowHeight(
+      _windowHeight + d.delta.dy,
+      effectiveMaxH,
+    );
+    _markFrameNeedsBuild();
+  }
+
+  void _onResizeEnd(DragEndDetails _) {
+    _resizing = false;
+    _markFrameNeedsBuild();
   }
 
   // Built inside the Overlay — full-screen, never clipped.
   Widget _buildEntry(BuildContext ctx) {
-    final screenH = MediaQuery.of(ctx).size.height;
-    // Cap at screen height minus a small margin so window never goes off-screen.
-    final effectiveMaxH = widget.maxHeight == double.infinity
-        ? screenH - 32
-        : widget.maxHeight;
     return Positioned(
       left: _pos.dx,
       top: _pos.dy,
@@ -4229,7 +4333,7 @@ class _EguiWindowState extends State<EguiWindow> {
         textStyle: _palette.textSt,
         child: EguiScope(
           palette: _palette,
-          child: _buildFrame(_palette, effectiveMaxH: effectiveMaxH),
+          child: _buildFrame(_palette, effectiveMaxH: _effectiveMaxHeight(ctx)),
         ),
       ),
     );
@@ -4237,7 +4341,15 @@ class _EguiWindowState extends State<EguiWindow> {
 
   Widget _buildFrame(EguiPalette p, {double? effectiveMaxH}) {
     final maxH = effectiveMaxH ?? widget.maxHeight;
-    final scrollable = maxH.isFinite && !_collapsed;
+    final resizable = widget.resizable;
+    final frameWidth = resizable ? _clampWindowWidth(_windowWidth) : null;
+    final minFrameHeight = maxH.isFinite
+        ? math.min(widget.minHeight, maxH)
+        : widget.minHeight;
+    final frameHeight = resizable
+        ? _windowHeight.clamp(minFrameHeight, maxH).toDouble()
+        : null;
+    final scrollable = maxH.isFinite && !_collapsed && !resizable;
     Widget content = Padding(
       padding: widget.contentPadding,
       child: widget.child,
@@ -4255,6 +4367,9 @@ class _EguiWindowState extends State<EguiWindow> {
           child: content,
         ),
       );
+    }
+    if (resizable && !_collapsed) {
+      content = ClipRect(child: content);
     }
 
     Widget titleBar = DecoratedBox(
@@ -4301,37 +4416,69 @@ class _EguiWindowState extends State<EguiWindow> {
       );
     }
 
+    final active = _dragging || _resizing;
+    final body = DecoratedBox(
+      decoration: BoxDecoration(
+        color: p.panelBg,
+        borderRadius: BorderRadius.circular(3),
+        border: Border.all(color: active ? p.borderHov : p.border),
+        boxShadow: p.shadows
+            ? [
+                BoxShadow(
+                  color: const Color(0x99000000),
+                  blurRadius: active ? 28 : 18,
+                  offset: active ? const Offset(0, 14) : const Offset(0, 10),
+                ),
+              ]
+            : null,
+      ),
+      child: Column(
+        mainAxisSize: resizable && !_collapsed
+            ? MainAxisSize.max
+            : MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          titleBar,
+          if (!_collapsed) ...[
+            Divider(height: 1, thickness: 1, color: p.separator),
+            if (resizable)
+              Expanded(
+                child: Stack(
+                  children: [
+                    Positioned.fill(child: content),
+                    Positioned(
+                      right: 0,
+                      bottom: 0,
+                      child: _WindowResizeHandle(
+                        key: _kWindowResizeHandleKey,
+                        palette: p,
+                        active: _resizing,
+                        onPanStart: _onResizeStart,
+                        onPanUpdate: _onResizeUpdate,
+                        onPanEnd: _onResizeEnd,
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            else
+              scrollable ? Flexible(child: content) : content,
+          ],
+        ],
+      ),
+    );
+
+    if (resizable) {
+      return SizedBox(
+        width: frameWidth,
+        height: _collapsed ? null : frameHeight,
+        child: body,
+      );
+    }
+
     return ConstrainedBox(
       constraints: BoxConstraints(maxWidth: widget.maxWidth, maxHeight: maxH),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: p.panelBg,
-          borderRadius: BorderRadius.circular(3),
-          border: Border.all(color: _dragging ? p.borderHov : p.border),
-          boxShadow: p.shadows
-              ? [
-                  BoxShadow(
-                    color: const Color(0x99000000),
-                    blurRadius: _dragging ? 28 : 18,
-                    offset: _dragging
-                        ? const Offset(0, 14)
-                        : const Offset(0, 10),
-                  ),
-                ]
-              : null,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            titleBar,
-            if (!_collapsed) ...[
-              Divider(height: 1, thickness: 1, color: p.separator),
-              scrollable ? Flexible(child: content) : content,
-            ],
-          ],
-        ),
-      ),
+      child: body,
     );
   }
 
@@ -4341,6 +4488,78 @@ class _EguiWindowState extends State<EguiWindow> {
     if (_entry != null) return const SizedBox.shrink();
     // Non-draggable, or first frame before overlay is ready.
     return _buildFrame(EguiScope.of(context));
+  }
+}
+
+class _WindowResizeHandle extends StatefulWidget {
+  const _WindowResizeHandle({
+    super.key,
+    required this.palette,
+    required this.active,
+    required this.onPanStart,
+    required this.onPanUpdate,
+    required this.onPanEnd,
+  });
+
+  final EguiPalette palette;
+  final bool active;
+  final GestureDragStartCallback onPanStart;
+  final GestureDragUpdateCallback onPanUpdate;
+  final GestureDragEndCallback onPanEnd;
+
+  @override
+  State<_WindowResizeHandle> createState() => _WindowResizeHandleState();
+}
+
+class _WindowResizeHandleState extends State<_WindowResizeHandle> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = widget.palette;
+    final color = widget.active || _hovered ? p.borderHov : p.border;
+    return MouseRegion(
+      cursor: SystemMouseCursors.resizeDownRight,
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onPanStart: widget.onPanStart,
+        onPanUpdate: widget.onPanUpdate,
+        onPanEnd: widget.onPanEnd,
+        child: SizedBox(
+          width: _kWindowResizeHandleSize,
+          height: _kWindowResizeHandleSize,
+          child: CustomPaint(painter: _WindowResizeHandlePainter(color)),
+        ),
+      ),
+    );
+  }
+}
+
+class _WindowResizeHandlePainter extends CustomPainter {
+  const _WindowResizeHandlePainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 1;
+    for (var i = 0; i < 3; i++) {
+      final inset = 3.0 + i * 4.0;
+      canvas.drawLine(
+        Offset(size.width - inset, size.height),
+        Offset(size.width, size.height - inset),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_WindowResizeHandlePainter oldDelegate) {
+    return color != oldDelegate.color;
   }
 }
 

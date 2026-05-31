@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.2
+
+### Added
+- Added resizable `EguiWindow` support for bounded embedded views such as canvases, node editors, timelines, and custom tool panels.
+
 ## 0.1.1
 
 ### Fixed

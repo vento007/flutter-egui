@@ -118,6 +118,42 @@ void main() {
     );
   });
 
+  testWidgets('window gives resizable content bounded dimensions', (
+    tester,
+  ) async {
+    const childKey = ValueKey('resizable-window-child');
+    const handleKey = ValueKey('egui-window-resize-handle');
+
+    await tester.pumpWidget(
+      _wrap(
+        EguiWindow(
+          title: 'Node Editor',
+          resizable: true,
+          initialWidth: 360,
+          initialHeight: 240,
+          minWidth: 240,
+          minHeight: 160,
+          maxWidth: 520,
+          maxHeight: 360,
+          contentPadding: EdgeInsets.zero,
+          child: const SizedBox.expand(key: childKey),
+        ),
+      ),
+    );
+
+    expect(tester.takeException(), isNull);
+    final initialSize = tester.getSize(find.byKey(childKey));
+    expect(initialSize.width, 360);
+    expect(initialSize.height, greaterThan(0));
+
+    await tester.drag(find.byKey(handleKey), const Offset(80, 40));
+    await tester.pump();
+
+    final resizedSize = tester.getSize(find.byKey(childKey));
+    expect(resizedSize.width, 440);
+    expect(resizedSize.height, greaterThan(initialSize.height));
+  });
+
   testWidgets('column moves to overlay when dragging is enabled', (
     tester,
   ) async {
