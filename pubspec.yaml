@@ -3,7 +3,7 @@ description: >
   Flutter widget kit mirroring Rust egui's compact immediate-mode UI style.
   Dark-mode-first, zero Material widgets, Catppuccin palettes built in.
 version: 0.1.0
-repository: https://github.com/vento007/flutter_egui
+repository: https://github.com/vento007/flutter-egui
 topics:
   - widgets
   - ui

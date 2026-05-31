@@ -1,4 +1,36 @@
-# egui
+<div align="center">
+  <img src="https://raw.githubusercontent.com/vento007/flutter-egui/main/media/image.png" alt="egui Flutter widget showcase" width="860"/>
+</div>
+
+<h1 align="center">egui for Flutter</h1>
+
+<p align="center">
+  <a href="https://pub.dev/packages/egui">
+    <img src="https://img.shields.io/pub/v/egui.svg" alt="Pub">
+  </a>
+  <a href="https://github.com/vento007/flutter-egui">
+    <img src="https://img.shields.io/github/stars/vento007/flutter-egui.svg?style=flat&logo=github&colorB=deeppink&label=stars" alt="Star on GitHub">
+  </a>
+  <a href="https://opensource.org/licenses/MIT">
+    <img src="https://img.shields.io/badge/license-MIT-purple.svg" alt="License: MIT">
+  </a>
+  <a href="https://flutter.dev/">
+    <img src="https://img.shields.io/badge/flutter-website-deepskyblue.svg" alt="Flutter Website">
+  </a>
+  <img src="https://img.shields.io/badge/dart-3.8.1%2B-blue.svg" alt="Dart Version">
+  <img src="https://img.shields.io/badge/flutter-3.0.0%2B-blue.svg" alt="Flutter Version">
+  <img src="https://img.shields.io/badge/platform-android%20|%20ios%20|%20web%20|%20windows%20|%20macos%20|%20linux-blue.svg" alt="Platform Support">
+  <a href="https://github.com/vento007/flutter-egui/issues">
+    <img src="https://img.shields.io/github/issues/vento007/flutter-egui.svg" alt="Open Issues">
+  </a>
+  <a href="https://github.com/vento007/flutter-egui/pulls">
+    <img src="https://img.shields.io/github/issues-pr/vento007/flutter-egui.svg" alt="Pull Requests">
+  </a>
+  <a href="https://github.com/vento007/flutter-egui/graphs/contributors">
+    <img src="https://img.shields.io/github/contributors/vento007/flutter-egui.svg" alt="Contributors">
+  </a>
+  <img src="https://img.shields.io/github/last-commit/vento007/flutter-egui.svg" alt="Last Commit">
+</p>
 
 A Flutter widget kit mirroring the compact immediate-mode style of Rust's [egui](https://github.com/emilk/egui). Dark-mode-first, compact, and built for inspector panels, debug overlays, editor tools, and game-engine style interfaces.
 
