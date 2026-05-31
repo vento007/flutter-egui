@@ -1,0 +1,32 @@
+name: egui
+description: >
+  Flutter widget kit mirroring Rust egui's compact immediate-mode UI style.
+  Dark-mode-first, zero Material widgets, Catppuccin palettes built in.
+version: 0.1.0
+repository: https://github.com/vento007/flutter_egui
+topics:
+  - widgets
+  - ui
+  - inspector
+  - debug-ui
+  - egui
+
+environment:
+  sdk: ^3.8.1
+  flutter: ">=3.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  fonts:
+    - family: Proggy
+      fonts:
+        - asset: assets/fonts/ProggyVector-Regular.ttf
