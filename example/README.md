@@ -2,13 +2,13 @@
 
 Showcase app for the `egui` Flutter package. It demonstrates the compact widget set, Catppuccin palettes, draggable windows, inspector columns, tables, plots, tree rows, and the color picker.
 
-Run the main showcase:
+From this `example/` directory, run the main showcase:
 
 ```sh
 flutter run
 ```
 
-Run the docking layout demo:
+From this `example/` directory, run the docking layout demo:
 
 ```sh
 flutter run -t lib/dock_demo.dart

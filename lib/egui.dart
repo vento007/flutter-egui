@@ -5291,19 +5291,22 @@ class _DockHandleState extends State<_DockHandle> {
     }
 
     if (!isH && widget.collapsible && widget.collapseArrow != null) {
-      body = Stack(
-        children: [
-          Positioned.fill(child: body),
-          Positioned.fill(
-            child: Center(
+      body = SizedBox(
+        width: _kDockGrab,
+        height: double.infinity,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            body,
+            Center(
               child: _DockCollapseBtn(
                 direction: widget.collapseArrow!,
                 palette: p,
                 onTap: widget.onToggle,
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       );
     }
 

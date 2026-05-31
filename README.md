@@ -85,7 +85,7 @@ Add to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  egui: ^0.1.0
+  egui: ^0.1.1
 ```
 
 Wrap your UI in `EguiScope` to provide the active theme to all descendant widgets:
@@ -268,18 +268,16 @@ ProggyVector is bundled and registered as family `'Proggy'` — it's the default
 
 ## Example
 
-A full showcase is in the `example/` directory. Run it with:
+A full showcase is in the `example/` directory. From the repository root, run:
 
-```
-cd example
-flutter run
+```sh
+cd example && flutter run
 ```
 
 There is also a docking-focused demo:
 
-```
-cd example
-flutter run -t lib/dock_demo.dart
+```sh
+cd example && flutter run -t lib/dock_demo.dart
 ```
 
 ## License

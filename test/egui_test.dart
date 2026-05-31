@@ -226,4 +226,34 @@ void main() {
 
     expect(find.text('#00FF00'), findsOneWidget);
   });
+
+  testWidgets('dock layout renders collapsible side handles', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: EguiScope(
+          palette: EguiPalette.mocha,
+          child: SizedBox(
+            width: 640,
+            height: 420,
+            child: EguiDockLayout(
+              left: const EguiLeftPanel(
+                collapsible: true,
+                child: Text('Left panel'),
+              ),
+              right: const EguiRightPanel(
+                collapsible: true,
+                child: Text('Right panel'),
+              ),
+              center: const Text('Center'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Left panel'), findsOneWidget);
+    expect(find.text('Right panel'), findsOneWidget);
+    expect(find.text('Center'), findsOneWidget);
+  });
 }
